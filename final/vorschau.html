@@ -332,6 +332,9 @@ body.admin-mode #liveplayer{display:none}
 body.live-on #totop{bottom:96px}
 @media(max-width:700px){body.live-on #totop{bottom:86px;right:14px}}
 .adm-live .form{grid-template-columns:1fr 1fr}
+.form label.check{display:flex;align-items:center;gap:12px;flex-direction:row;text-transform:none;letter-spacing:0;cursor:pointer}
+.form label.check input{width:20px;height:20px;accent-color:var(--red);flex:none;margin:0}
+.ev-stream{display:flex;align-items:center;gap:10px;margin:14px 0 0;font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text)}
 </style>
 </head>
 <body class="calm">
@@ -764,7 +767,7 @@ function eventHTML(e, past=false){
     <div class="date"><span class="d">${String(d.getDate()).padStart(2,'0')}</span><span class="m">${MO[d.getMonth()]} ${d.getFullYear()}</span><span class="w">${WD[d.getDay()]} · ${esc(e.time)}</span></div>
     <div><h3>${esc(e.title)}</h3>
       <div class="lineup">${(e.lineup||[]).map(a=>`<span>${esc(a)}</span>`).join('')}</div>
-      ${e.desc?`<p class="desc">${esc(e.desc)}</p>`:''}</div>
+      ${e.desc?`<p class="desc">${esc(e.desc)}</p>`:''}${e.stream && !past?'<p class="ev-stream"><span class="live-dot"></span>Wird im Live-Radio übertragen</p>':''}</div>
     <div class="side"><b>${esc(e.tickets||'')}</b>Einlass ${esc(e.time)} Uhr${e.image?`<img class="flyer" src="${esc(e.image)}" alt="Flyer ${esc(e.title)}">`:''}</div>
   </article>`;
 }
@@ -821,10 +824,22 @@ let LIVE = loadLive();
 if(new URLSearchParams(location.search).get('live') === 'demo') LIVE = {...LIVE, mode:'demo'};
 const live = { on:false, playing:false, ctx:null, master:null, analyser:null, audio:null, demo:null, raf:0, statusTimer:0, icyTitle:'' };
 
+function currentNight(){
+  // Eine Nacht läuft ab 1 Stunde vor Einlass bis zum nächsten Tag 14 Uhr (Afterhour)
+  const now = Date.now();
+  return EVENTS.find(e => {
+    if(!e.published) return false;
+    const [h, m] = (e.time || '23:00').split(':').map(Number);
+    const start = parseD(e.date); start.setHours(h, m || 0); start.setTime(start - 36e5);
+    const end = parseD(e.date); end.setDate(end.getDate() + 1); end.setHours(14, 0);
+    return now >= start && now < end;
+  }) || null;
+}
+const streamAllowed = () => { const n = currentNight(); return !!(n && n.stream); };
 function liveTitle(){
   if(LIVE.title) return LIVE.title;
   if(live.icyTitle) return live.icyTitle;
-  const t = EVENTS.find(e => e.published && e.date === todayISO());
+  const t = currentNight();
   return t ? `${t.title}${t.lineup?.length ? ' — ' + t.lineup.join(' · ') : ''}` : 'Golden Gate Radio';
 }
 function setLiveOn(on){
@@ -935,10 +950,13 @@ function applyLive(){
   clearInterval(live.statusTimer);
   if(LIVE.mode === 'demo') setLiveOn(true);
   else if(LIVE.mode === 'stream' && LIVE.streamUrl){
-    if(LIVE.statusUrl){ checkStatus(); live.statusTimer = setInterval(checkStatus, 30000); }
-    else setLiveOn(true);
+    const tick = () => { if(!streamAllowed()) return setLiveOn(false); if(LIVE.statusUrl) checkStatus(); else setLiveOn(true); };
+    tick(); live.statusTimer = setInterval(tick, 30000);   // prüft auch, ob die freigegebene Nacht schon/noch läuft
   } else setLiveOn(false);
   renderLive();
+  const st = $('#live-state');
+  if(st) st.textContent = LIVE.mode === 'off' ? 'Aus' : LIVE.mode === 'demo' ? 'Testbetrieb – Player sichtbar'
+    : !LIVE.streamUrl ? 'Keine Stream-Adresse eingetragen' : !streamAllowed() ? 'Keine freigegebene Nacht läuft – Player versteckt' : live.on ? 'On Air' : 'Freigegeben, aber der Server sendet gerade nicht';
 }
 function initLive(){
   const lp = $('#liveplayer');
@@ -971,7 +989,7 @@ function renderAdmin(){
       if($('#pw').value === ADMIN_PASS){ sessionStorage.setItem('gg_admin','1'); renderAdmin(); } else toast('Falsches Passwort'); };
     return;
   }
-  const e = EVENTS.find(x=>x.id===editingId) || {date:todayISO(), time:'23:59', title:'', lineup:[], desc:'', tickets:'Tickets an der Tür.', image:'', published:true};
+  const e = EVENTS.find(x=>x.id===editingId) || {date:todayISO(), time:'23:59', title:'', lineup:[], desc:'', tickets:'Tickets an der Tür.', image:'', published:true, stream:false};
   const sorted = [...EVENTS].sort((a,b)=> b.date.localeCompare(a.date));
   root.innerHTML = `
     <div class="adm-top"><div style="display:flex;align-items:center;gap:16px"><div data-logo></div><div><div class="eyebrow">Admin</div><h2 style="font-size:36px">Veranstaltungen</h2></div></div>
@@ -986,6 +1004,7 @@ function renderAdmin(){
         <label class="full">Beschreibung (optional)<textarea name="desc">${esc(e.desc)}</textarea></label>
         <label>Tickets<input name="tickets" value="${esc(e.tickets)}"></label>
         <label>Status<select name="published"><option value="1"${e.published?' selected':''}>Veröffentlicht</option><option value="0"${!e.published?' selected':''}>Entwurf</option></select></label>
+        <label class="full check"><input type="checkbox" name="stream" value="1"${e.stream?' checked':''}> Live-Radio erlaubt – diese Nacht darf übertragen werden (Crew und DJs sind einverstanden)</label>
         <label class="full">Flyer (Bild-URL oder Datei)<input name="image" placeholder="https://…" value="${esc(e.image && !e.image.startsWith('data:') ? e.image : '')}"><input type="file" accept="image/*" id="img-file"></label>
         <div class="full actions"><button class="btn red">${editingId?'Speichern':'Veranstaltung anlegen'}</button>${editingId?'<button type="button" class="btn" id="cancel">Abbrechen</button>':''}</div>
       </form></div>
@@ -994,13 +1013,13 @@ function renderAdmin(){
       <div class="adm-list">${sorted.map(x => { const d=parseD(x.date); return `<div class="adm-row">
         <div class="s">${WD[d.getDay()]} ${d.toLocaleDateString('de-DE')}<br>${esc(x.time)} Uhr</div>
         <div><div class="t">${esc(x.title)}</div><div class="s">${(x.lineup||[]).map(esc).join(', ')}</div></div>
-        <div class="actions" style="margin:0;align-items:center"><span class="pill${x.published?' on':''}">${x.published?'Live':'Entwurf'}</span>
+        <div class="actions" style="margin:0;align-items:center">${x.stream?'<span class="pill on">Stream</span>':''}<span class="pill${x.published?' on':''}">${x.published?'Online':'Entwurf'}</span>
           <button class="btn small" data-edit="${x.id}">Bearbeiten</button><button class="btn small" data-del="${x.id}">Löschen</button></div></div>`; }).join('') || '<p class="empty">Noch keine Veranstaltungen.</p>'}</div></div>
 
     <div class="panel adm-live"><h3>Live-Radio</h3>
-      <p class="hint" style="margin:0 0 14px">Audio-Livestream aus dem Club. „Testbetrieb“ zeigt den Player mit einem im Browser erzeugten Loop, ohne Server.</p>
+      <p class="hint" style="margin:0 0 14px">Zusatzoption, standardmäßig aus. Wenn „An“, erscheint der Player nur während einer Nacht, bei der „Live-Radio erlaubt“ angehakt ist (und, falls eingetragen, nur solange der Icecast-Server wirklich sendet).<br>Gerade gilt: <b id="live-state"></b></p>
       <form class="form" id="live-form">
-        <label>Modus<select name="mode"><option value="off"${LIVE.mode==='off'?' selected':''}>Aus</option><option value="demo"${LIVE.mode==='demo'?' selected':''}>Testbetrieb</option><option value="stream"${LIVE.mode==='stream'?' selected':''}>Stream</option></select></label>
+        <label>Modus<select name="mode"><option value="off"${LIVE.mode==='off'?' selected':''}>Aus</option><option value="stream"${LIVE.mode==='stream'?' selected':''}>An – nur bei freigegebenen Nächten</option><option value="demo"${LIVE.mode==='demo'?' selected':''}>Testbetrieb (Player immer sichtbar, Loop aus dem Browser)</option></select></label>
         <label>Titel im Player (optional)<input name="title" placeholder="leer = heutiges Event" value="${esc(LIVE.title)}"></label>
         <label class="full">Stream-Adresse<input name="streamUrl" placeholder="https://radio.example.de/live.mp3" value="${esc(LIVE.streamUrl)}"></label>
         <label class="full">Icecast-Status (optional – Player erscheint dann nur, wenn gesendet wird)<input name="statusUrl" placeholder="https://radio.example.de/status-json.xsl" value="${esc(LIVE.statusUrl)}"></label>
@@ -1013,6 +1032,7 @@ function renderAdmin(){
         <label class="btn small" style="display:inline-flex">JSON importieren<input type="file" accept="application/json" id="import" hidden></label>
         <button class="btn small" id="reset">Auf Beispieldaten zurücksetzen</button></div></div>`;
   mountLogos(root);
+  applyLive();
 
   let fileData = null;
   $('#img-file').onchange = ev => { const f = ev.target.files[0]; if(!f) return;
@@ -1022,11 +1042,11 @@ function renderAdmin(){
     const fd = new FormData(ev.target);
     const item = { id: editingId || ('e'+Date.now()), date: fd.get('date'), time: fd.get('time') || '23:59',
       title: fd.get('title').trim(), lineup: fd.get('lineup').split('\n').map(s=>s.trim()).filter(Boolean),
-      desc: fd.get('desc').trim(), tickets: fd.get('tickets').trim(), published: fd.get('published')==='1',
+      desc: fd.get('desc').trim(), tickets: fd.get('tickets').trim(), published: fd.get('published')==='1', stream: fd.get('stream')==='1',
       image: fileData || fd.get('image').trim() || (editingId && e.image?.startsWith('data:') ? e.image : '') };
     if(editingId) EVENTS = EVENTS.map(x => x.id===editingId ? item : x); else EVENTS.push(item);
     try{ saveEvents(EVENTS); }catch(err){ toast('Speicher voll – Bild verkleinern'); return; }
-    toast(editingId ? 'Gespeichert' : 'Veranstaltung angelegt'); editingId = null; renderAdmin(); renderSite(); };
+    toast(editingId ? 'Gespeichert' : 'Veranstaltung angelegt'); editingId = null; renderAdmin(); renderSite(); applyLive(); };
   if($('#cancel')) $('#cancel').onclick = () => { editingId=null; renderAdmin(); };
   root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { editingId = b.dataset.edit; renderAdmin(); scrollTo({top:0,behavior:'smooth'}); });
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const x = EVENTS.find(y=>y.id===b.dataset.del);

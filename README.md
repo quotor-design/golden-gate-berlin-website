@@ -17,7 +17,8 @@ Logo-Animationen: Intro mit „bum bum“ (startet auch beim Klick aufs Logo obe
 
 Audio-Livestream aus dem Club. Wenn gesendet wird, erscheinen oben ein „Live“-Knopf, im Hero ein „On Air“-Feld und unten ein Player mit Pegelanzeige.
 
-- Einstellung im Admin unter „Live-Radio“: Aus, Testbetrieb oder Stream (Stream-Adresse, optional Icecast-Status-Adresse, Titel)
+- Zusatzoption, standardmäßig **aus**. Im Admin unter „Live-Radio“: Aus, An (nur bei freigegebenen Nächten) oder Testbetrieb; dazu Stream-Adresse, optional Icecast-Status-Adresse, Titel
+- Pro Veranstaltung gibt es das Häkchen „Live-Radio erlaubt“ (standardmäßig aus). Der Player erscheint nur, während eine freigegebene Nacht läuft: ab 1 Stunde vor Einlass bis 14 Uhr am nächsten Tag. Im Programm steht bei diesen Nächten „Wird im Live-Radio übertragen“
 - Testbetrieb: Der Browser erzeugt selbst einen Techno-Loop, kein Server nötig. Direkt ansehen mit `final/index.html?live=demo`
 - Mit Icecast-Status erscheint der Player nur, wenn wirklich gesendet wird (Abfrage alle 30 s; der Server muss CORS erlauben)
 - Für den echten Betrieb: Mixer → Audio-Interface → BUTT → Icecast-Server, dazu eine Webradio-Lizenz (GEMA/GVL)
