@@ -300,6 +300,38 @@ h2{font-size:clamp(50px,10.5vw,184px);line-height:.92;letter-spacing:-.03em}
           mask:radial-gradient(42% 85% at 22% 0,#000 10%,transparent 78%),radial-gradient(40% 80% at 80% 0,#000 10%,transparent 78%),linear-gradient(#0003,#0003)}
 #grime{opacity:.15}
 
+
+/* ===== Live-Radio (Prototyp) ===== */
+.onair{display:none;align-items:center;gap:8px;padding:7px 12px 6px;border:1px solid var(--red);border-radius:999px;font:700 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--text);background:rgba(255,42,26,.12);cursor:pointer}
+body.live-on .onair{display:inline-flex}
+.onair i,.live-dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:onair 1.4s ease-in-out infinite;flex:none}
+@keyframes onair{50%{opacity:.25;box-shadow:none}}
+header.top .wrap .onair{margin-left:auto;margin-right:18px}
+@media(max-width:900px){header.top .wrap .onair{margin-right:10px}}
+.live-block{margin:-4px 0 22px;padding:0 0 22px;border-bottom:1px solid var(--line)}
+.live-block .eyebrow{display:flex;align-items:center;gap:10px;color:var(--text)}
+.live-block .eyebrow::before{display:none}
+.live-block h3{margin:10px 0 6px}
+.live-block p{margin:0 0 16px}
+#liveplayer{position:fixed;left:20px;bottom:20px;z-index:96;display:none;align-items:center;gap:14px;padding:10px 18px 10px 10px;max-width:min(560px,calc(100vw - 104px));
+  background:rgba(12,2,2,.92);border:1px solid var(--line);border-radius:999px;box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 30px rgba(255,42,26,.12);backdrop-filter:blur(10px)}
+body.live-on #liveplayer{display:flex}
+body.admin-mode #liveplayer{display:none}
+#liveplayer .lp-play{width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 0 20px var(--glow)}
+#liveplayer .lp-play:hover{background:#fff;color:var(--red)}
+#liveplayer .lp-play svg{width:20px;height:20px}
+#liveplayer .lp-play .i-pause,#liveplayer.playing .lp-play .i-play{display:none}
+#liveplayer.playing .lp-play .i-pause{display:block}
+#liveplayer .lp-txt{min-width:0;flex:1}
+#liveplayer .lp-label{display:flex;align-items:center;gap:8px;font:700 11px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+#liveplayer .lp-title{margin-top:6px;font:500 14px/1.2 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#liveplayer .lp-bars{display:flex;align-items:flex-end;gap:3px;height:28px;flex:none}
+#liveplayer .lp-bars span{width:4px;height:12%;background:var(--red);border-radius:1px;box-shadow:0 0 6px var(--glow);transition:height 60ms linear}
+#liveplayer .lp-vol{width:80px;accent-color:var(--red);flex:none}
+@media(max-width:700px){#liveplayer{left:10px;right:10px;bottom:10px;max-width:none}#liveplayer .lp-vol{display:none}}
+body.live-on #totop{bottom:96px}
+@media(max-width:700px){body.live-on #totop{bottom:86px;right:14px}}
+.adm-live .form{grid-template-columns:1fr 1fr}
 </style>
 </head>
 <body class="calm">
@@ -333,6 +365,7 @@ h2{font-size:clamp(50px,10.5vw,184px);line-height:.92;letter-spacing:-.03em}
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top"><span data-logo></span><span>Golden Gate</span></a>
+    <button class="onair" id="onair" type="button" aria-label="Live-Radio hören"><i></i>Live</button>
     <button class="burger" aria-expanded="false" aria-controls="nav">Menü</button>
     <nav class="main" id="nav">
       <a href="#programm">Programm</a>
@@ -476,6 +509,16 @@ h2{font-size:clamp(50px,10.5vw,184px);line-height:.92;letter-spacing:-.03em}
   <div class="wrap" id="admin-root"></div>
 </div>
 
+<!-- Live-Radio-Player: erscheint nur, wenn gesendet wird -->
+<div id="liveplayer" role="region" aria-label="Live-Radio">
+  <button class="lp-play" type="button" aria-label="Abspielen">
+    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>
+    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/></svg>
+  </button>
+  <div class="lp-txt"><div class="lp-label"><span class="live-dot"></span>Live aus dem Gate</div><div class="lp-title" id="lp-title">Golden Gate Radio</div></div>
+  <div class="lp-bars" aria-hidden="true"></div>
+  <input class="lp-vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Lautstärke">
+</div>
 <button id="totop" aria-label="Nach oben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="toast" id="toast"></div>
 
@@ -739,6 +782,7 @@ function renderSite(){
       <h3>${esc(n.title)}</h3><p>${(n.lineup||[]).map(esc).join(' · ')}</p>
       <a class="btn red" href="#programm">Zum Programm</a>`; })()
     : `<div class="eyebrow">Programm</div><h3>Bald wieder</h3><p>Das nächste Programm folgt in Kürze.</p>`;
+  if(window.GG_LIVE_READY) renderLive();
 
   const ART = {
     shirt:'<svg viewBox="0 0 100 100"><path d="M30 14 L14 26 L22 40 L30 36 L30 88 L70 88 L70 36 L78 40 L86 26 L70 14 Q50 26 30 14Z" fill="currentColor"/></svg>',
@@ -755,6 +799,156 @@ function renderSite(){
   $('#rec-grid').innerHTML = RECORDS.map(r => `<a class="card rec" href="${r.url}" target="_blank" rel="noopener">
       <div class="art"><div class="disc"><div class="label" style="background:${r.color}">GG<br>CR</div></div></div>
       <div class="body"><div class="cat">${r.cat}</div><h3>${esc(r.title)}</h3><div style="color:var(--muted)">${esc(r.artist)}</div></div></a>`).join('');
+}
+
+
+/* ======================= Live-Radio (Prototyp) =======================
+   Audio-Livestream aus dem Club (z. B. Mixer → Audio-Interface → BUTT → Icecast).
+   Einstellungen im Admin unter „Live-Radio“, gespeichert im Browser (localStorage):
+     mode  'off'    – kein Player
+           'demo'   – Testbetrieb: der Browser erzeugt selbst einen Techno-Loop
+           'stream' – echter Stream unter streamUrl
+     streamUrl  z. B. https://radio.example.de/live.mp3
+     statusUrl  optional, Icecast: https://radio.example.de/status-json.xsl
+                → der Player erscheint dann nur, wenn wirklich gesendet wird
+     title      was im Player steht (leer = heutiges Event aus dem Programm)
+   Mit ?live=demo in der Adresse lässt sich der Testbetrieb direkt ansehen. */
+const $$ = sel => [...document.querySelectorAll(sel)];
+const LIVE_KEY = 'gg_live_v1';
+const LIVE_DEFAULT = {mode:'off', streamUrl:'', statusUrl:'', title:''};
+function loadLive(){ try{ return {...LIVE_DEFAULT, ...JSON.parse(localStorage.getItem(LIVE_KEY) || '{}')}; }catch(_){ return {...LIVE_DEFAULT}; } }
+let LIVE = loadLive();
+if(new URLSearchParams(location.search).get('live') === 'demo') LIVE = {...LIVE, mode:'demo'};
+const live = { on:false, playing:false, ctx:null, master:null, analyser:null, audio:null, demo:null, raf:0, statusTimer:0, icyTitle:'' };
+
+function liveTitle(){
+  if(LIVE.title) return LIVE.title;
+  if(live.icyTitle) return live.icyTitle;
+  const t = EVENTS.find(e => e.published && e.date === todayISO());
+  return t ? `${t.title}${t.lineup?.length ? ' — ' + t.lineup.join(' · ') : ''}` : 'Golden Gate Radio';
+}
+function setLiveOn(on){
+  if(live.on === on) return;
+  live.on = on;
+  document.body.classList.toggle('live-on', on);
+  if(!on) liveStop();
+  renderLive();
+}
+function renderLive(){
+  $('#lp-title').textContent = liveTitle();
+  const card = $('#next-event'); if(!card) return;
+  card.querySelector('.live-block')?.remove();
+  if(!live.on) return;
+  const b = document.createElement('div'); b.className = 'live-block';
+  b.innerHTML = `<div class="eyebrow"><span class="live-dot"></span>On Air · Jetzt live</div>
+    <h3>Live aus dem Gate</h3><p>${esc(liveTitle())}</p>
+    <button class="btn red" type="button" data-live-toggle>${live.playing ? 'Pause' : 'Reinhören'}</button>`;
+  card.prepend(b);
+}
+function ensureCtx(){
+  if(!live.ctx){
+    const AC = window.AudioContext || window.webkitAudioContext; live.ctx = new AC();
+    live.master = live.ctx.createGain(); live.master.gain.value = +$('#liveplayer .lp-vol').value;
+    live.analyser = live.ctx.createAnalyser(); live.analyser.fftSize = 64;
+    live.master.connect(live.analyser); live.analyser.connect(live.ctx.destination);
+  }
+  if(live.ctx.state === 'suspended') live.ctx.resume();
+  return live.ctx;
+}
+
+/* --- Testbetrieb: kleiner Techno-Loop, komplett im Browser erzeugt (keine fremde Musik) --- */
+function demoStart(){
+  const ctx = ensureCtx(), BPM = 130, s16 = 60 / BPM / 4;
+  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const nd = noise.getChannelData(0);
+  for(let i=0;i<nd.length;i++) nd[i] = Math.random()*2-1;
+  const out = ctx.createGain(); out.gain.value = .9; out.connect(live.master);
+  const BASS = [0,0,1,0, 0,1,0,1, 0,0,1,0, 0,1,1,0], NOTES = [43.65,43.65,43.65,49];
+  let step = 0, next = ctx.currentTime + .08, bar = 0;
+  const kick = t => { const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(42,t+.12);
+    g.gain.setValueAtTime(1,t); g.gain.exponentialRampToValueAtTime(.001,t+.42); o.connect(g).connect(out); o.start(t); o.stop(t+.45); };
+  const hat = (t, open) => { const n=ctx.createBufferSource(), f=ctx.createBiquadFilter(), g=ctx.createGain(); n.buffer=noise; f.type='highpass'; f.frequency.value=7500;
+    g.gain.setValueAtTime(open?.22:.12,t); g.gain.exponentialRampToValueAtTime(.001,t+(open?.16:.04)); n.connect(f).connect(g).connect(out); n.start(t); n.stop(t+.2); };
+  const bass = (t, hz, cut) => { const o=ctx.createOscillator(), f=ctx.createBiquadFilter(), g=ctx.createGain(); o.type='sawtooth'; o.frequency.value=hz*2;
+    f.type='lowpass'; f.Q.value=9; f.frequency.setValueAtTime(cut,t); f.frequency.exponentialRampToValueAtTime(120,t+s16*1.6);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.32,t+.005); g.gain.exponentialRampToValueAtTime(.001,t+s16*1.8); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t+s16*2); };
+  const tick = () => {
+    while(next < ctx.currentTime + .15){
+      const i = step % 16;
+      if(i % 4 === 0) kick(next);
+      if(i % 4 === 2) hat(next, true); else if(i % 2 === 1) hat(next, false);
+      if(BASS[i]) bass(next, NOTES[bar % 4], 500 + 1600 * (.5 + .5*Math.sin(step/40)));
+      next += s16; step++; if(step % 16 === 0) bar++;
+    }
+  };
+  tick(); const timer = setInterval(tick, 25);
+  live.demo = { stop(){ clearInterval(timer); out.gain.setTargetAtTime(0, ctx.currentTime, .05); setTimeout(()=>out.disconnect(), 400); } };
+}
+
+/* --- echter Stream --- */
+function streamStart(){
+  if(!LIVE.streamUrl){ toast('Keine Stream-Adresse eingetragen'); return false; }
+  const a = live.audio || (live.audio = new Audio());
+  a.src = LIVE.streamUrl + (LIVE.streamUrl.includes('?') ? '&' : '?') + 't=' + Date.now();  // immer am Live-Rand einsteigen
+  a.volume = +$('#liveplayer .lp-vol').value;
+  a.play().catch(() => { toast('Stream nicht erreichbar'); liveStop(); });
+  a.onerror = () => { if(live.playing){ toast('Stream unterbrochen'); liveStop(); } };
+  return true;
+}
+
+function livePlay(){
+  if(live.playing || !live.on) return;
+  if(LIVE.mode === 'demo') demoStart(); else if(!streamStart()) return;
+  live.playing = true; $('#liveplayer').classList.add('playing'); $('#liveplayer .lp-play').setAttribute('aria-label','Pause');
+  bars(); renderLive();
+}
+function liveStop(){
+  if(live.demo){ live.demo.stop(); live.demo = null; }
+  if(live.audio){ live.audio.pause(); live.audio.removeAttribute('src'); live.audio.load(); }
+  live.playing = false; $('#liveplayer').classList.remove('playing'); $('#liveplayer .lp-play').setAttribute('aria-label','Abspielen');
+  cancelAnimationFrame(live.raf); $$('#liveplayer .lp-bars span').forEach(b => b.style.height = '12%'); renderLive();
+}
+function liveToggle(){ live.playing ? liveStop() : livePlay(); }
+
+// Pegelbalken: im Testbetrieb echte Analyse, beim Stream eine ruhige Animation
+// (fremde Streams dürfen ohne CORS-Freigabe nicht analysiert werden)
+function bars(){
+  const els = $$('#liveplayer .lp-bars span'), data = new Uint8Array(32); let ph = 0;
+  const draw = () => {
+    if(!live.playing) return;
+    if(live.demo && live.analyser){ live.analyser.getByteFrequencyData(data); els.forEach((b,i) => b.style.height = Math.max(10, data[[1,2,3,5,8,12,16][i]] / 2.55) + '%'); }
+    else { ph += .12; els.forEach((b,i) => b.style.height = (25 + 60*Math.abs(Math.sin(ph*(1+i*.31) + i))) + '%'); }
+    live.raf = requestAnimationFrame(draw);
+  };
+  draw();
+}
+
+// Icecast-Status: ist gerade eine Quelle verbunden?
+async function checkStatus(){
+  try{
+    const r = await fetch(LIVE.statusUrl, {cache:'no-store'}); const j = await r.json();
+    let src = j.icestats && j.icestats.source; if(Array.isArray(src)) src = src.find(x => LIVE.streamUrl.includes((x.listenurl||'').split('/').pop())) || src[0];
+    live.icyTitle = (src && (src.title || src.server_name)) || '';
+    setLiveOn(!!src); renderLive();
+  }catch(_){ setLiveOn(false); }
+}
+function applyLive(){
+  clearInterval(live.statusTimer);
+  if(LIVE.mode === 'demo') setLiveOn(true);
+  else if(LIVE.mode === 'stream' && LIVE.streamUrl){
+    if(LIVE.statusUrl){ checkStatus(); live.statusTimer = setInterval(checkStatus, 30000); }
+    else setLiveOn(true);
+  } else setLiveOn(false);
+  renderLive();
+}
+function initLive(){
+  const lp = $('#liveplayer');
+  lp.querySelector('.lp-bars').innerHTML = '<span></span>'.repeat(7);
+  lp.querySelector('.lp-play').onclick = liveToggle;
+  lp.querySelector('.lp-vol').oninput = ev => { const v = +ev.target.value; if(live.master) live.master.gain.value = v; if(live.audio) live.audio.volume = v; };
+  $('#onair').onclick = () => { livePlay(); };
+  document.addEventListener('click', ev => { if(ev.target.closest('[data-live-toggle]')) liveToggle(); });
+  window.GG_LIVE_READY = true;
+  applyLive();
 }
 
 /* ======================= Admin =======================
@@ -803,6 +997,16 @@ function renderAdmin(){
         <div class="actions" style="margin:0;align-items:center"><span class="pill${x.published?' on':''}">${x.published?'Live':'Entwurf'}</span>
           <button class="btn small" data-edit="${x.id}">Bearbeiten</button><button class="btn small" data-del="${x.id}">Löschen</button></div></div>`; }).join('') || '<p class="empty">Noch keine Veranstaltungen.</p>'}</div></div>
 
+    <div class="panel adm-live"><h3>Live-Radio</h3>
+      <p class="hint" style="margin:0 0 14px">Audio-Livestream aus dem Club. „Testbetrieb“ zeigt den Player mit einem im Browser erzeugten Loop, ohne Server.</p>
+      <form class="form" id="live-form">
+        <label>Modus<select name="mode"><option value="off"${LIVE.mode==='off'?' selected':''}>Aus</option><option value="demo"${LIVE.mode==='demo'?' selected':''}>Testbetrieb</option><option value="stream"${LIVE.mode==='stream'?' selected':''}>Stream</option></select></label>
+        <label>Titel im Player (optional)<input name="title" placeholder="leer = heutiges Event" value="${esc(LIVE.title)}"></label>
+        <label class="full">Stream-Adresse<input name="streamUrl" placeholder="https://radio.example.de/live.mp3" value="${esc(LIVE.streamUrl)}"></label>
+        <label class="full">Icecast-Status (optional – Player erscheint dann nur, wenn gesendet wird)<input name="statusUrl" placeholder="https://radio.example.de/status-json.xsl" value="${esc(LIVE.statusUrl)}"></label>
+        <div class="full actions"><button class="btn red">Live-Einstellungen speichern</button></div>
+      </form></div>
+
     <div class="panel"><h3>Daten</h3>
       <p class="hint" style="margin:0 0 8px">Prototyp: Die Veranstaltungen werden nur in diesem Browser gespeichert. Mit Export/Import kannst du sie sichern oder übertragen.</p>
       <div class="actions"><button class="btn small" id="export">JSON exportieren</button>
@@ -828,6 +1032,9 @@ function renderAdmin(){
   root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const x = EVENTS.find(y=>y.id===b.dataset.del);
     if(confirm(`„${x.title}“ wirklich löschen?`)){ EVENTS = EVENTS.filter(y=>y.id!==x.id); saveEvents(EVENTS); toast('Gelöscht'); renderAdmin(); renderSite(); } });
   $('#logout').onclick = () => { sessionStorage.removeItem('gg_admin'); location.hash=''; };
+  $('#live-form').onsubmit = ev => { ev.preventDefault(); const fd = new FormData(ev.target);
+    LIVE = {mode: fd.get('mode'), title: fd.get('title').trim(), streamUrl: fd.get('streamUrl').trim(), statusUrl: fd.get('statusUrl').trim()};
+    localStorage.setItem(LIVE_KEY, JSON.stringify(LIVE)); applyLive(); toast('Live-Einstellungen gespeichert'); };
   $('#export').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(EVENTS,null,2)],{type:'application/json'})); a.download='golden-gate-events.json'; a.click(); };
   $('#import').onchange = ev => { const f=ev.target.files[0]; if(!f) return; f.text().then(t => { try{ const d=JSON.parse(t); if(!Array.isArray(d)) throw 0; EVENTS=d; saveEvents(EVENTS); toast('Importiert'); renderAdmin(); renderSite(); }catch(_){ toast('Ungültige Datei'); } }); };
   $('#reset').onclick = () => { if(confirm('Alle Veranstaltungen durch die Beispieldaten ersetzen?')){ EVENTS=structuredClone(SEED_EVENTS); saveEvents(EVENTS); renderAdmin(); renderSite(); } };
@@ -849,6 +1056,7 @@ $('.burger').onclick = () => { const n=$('nav.main'); n.classList.toggle('open')
 $('#year').textContent = new Date().getFullYear();
 mountLogos();
 renderSite();
+initLive();
 route();
 addEventListener('hashchange', route);
 /* Nach-oben-Button: erscheint nach etwas Scrollen */

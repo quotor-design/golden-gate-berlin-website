@@ -13,6 +13,15 @@ Neue Website für den Club Golden Gate Berlin. Statische Seite (HTML, CSS, JavaS
 
 Logo-Animationen: Intro mit „bum bum“ (startet auch beim Klick aufs Logo oben links), leichtes Pulsieren, Neon-Flackern und alle 20 s ein Zerfall mit Neuaufbau.
 
+## Live-Radio (Prototyp)
+
+Audio-Livestream aus dem Club. Wenn gesendet wird, erscheinen oben ein „Live“-Knopf, im Hero ein „On Air“-Feld und unten ein Player mit Pegelanzeige.
+
+- Einstellung im Admin unter „Live-Radio“: Aus, Testbetrieb oder Stream (Stream-Adresse, optional Icecast-Status-Adresse, Titel)
+- Testbetrieb: Der Browser erzeugt selbst einen Techno-Loop, kein Server nötig. Direkt ansehen mit `final/index.html?live=demo`
+- Mit Icecast-Status erscheint der Player nur, wenn wirklich gesendet wird (Abfrage alle 30 s; der Server muss CORS erlauben)
+- Für den echten Betrieb: Mixer → Audio-Interface → BUTT → Icecast-Server, dazu eine Webradio-Lizenz (GEMA/GVL)
+
 ## Admin (Prototyp)
 
 Aufruf über `index.html#admin`. Demo-Passwort: `goldengate`. Die Events werden nur im Browser gespeichert (localStorage). Für den echten Betrieb braucht es ein Backend oder CMS, das Passwort ist im Quelltext sichtbar und schützt nichts.
